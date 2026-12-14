@@ -81,15 +81,13 @@ const persistState = (output: TerminalLine[], history: string[]) => {
 const commandList = ['ls', 'dir', 'cd', 'pwd', 'cat', 'clear', 'echo', 'whoami', 'date', 'help', 'grep'];
 
 export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
+  const [ready, setReady] = useState(false);
   const [input, setInput] = useState('');
   const [cmdHistory, setCmdHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [terminalOutput, setTerminalOutput] = useState<TerminalLine[]>([
-    { type: 'out', text: 'Type "help" to see available commands.' },
-  ]);
+  const [terminalOutput, setTerminalOutput] = useState<TerminalLine[]>([]);
 
   const terminalScrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const categories = useMemo(
     () => Array.from(new Set(postIndex.map((post) => post.category.toLowerCase()))),
     [postIndex],
@@ -104,6 +102,7 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
   const routeContext = useMemo(() => parseRoute(route), [route]);
 
   useEffect(() => {
+    setReady(true);
     const storedOutput = getStoredOutput();
     const storedHistory = getStoredHistory();
     if (storedOutput) {
@@ -119,12 +118,6 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
       terminalScrollRef.current.scrollTop = terminalScrollRef.current.scrollHeight;
     }
   }, [terminalOutput]);
-
-  useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.focus({ preventScroll: true });
-    }
-  }, []);
 
   const toPrompt = (cmd: string) => `chlorinec@blog:${promptPath} $ ${cmd}`;
 
@@ -177,14 +170,14 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
     }, 80);
   };
 
-  const handleAutocomplete = () => {
+  const handleAutocomplete = (): boolean => {
     const cmd = input.trim();
     const parts = cmd.split(' ');
     if (parts.length === 1) {
       const matches = commandList.filter((entry) => entry.startsWith(parts[0].toLowerCase()));
       if (matches.length === 1) {
         setInput(`${matches[0]} `);
-        return;
+        return true;
       }
       if (matches.length > 1) {
         const output: TerminalLine[] = [
@@ -194,7 +187,7 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
         ];
         addEntry(output, cmdHistory);
       }
-      return;
+      return matches.length > 1;
     }
 
     if (parts.length === 2 && (parts[0].toLowerCase() === 'cd' || parts[0].toLowerCase() === 'cat')) {
@@ -240,7 +233,9 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
       }
       const matches = options.filter((entry) => entry.toLowerCase().startsWith(prefix));
       if (matches.length === 1) {
-        setInput(`${parts[0]} ${matches[0]}`);
+        const completion = `${parts[0]} ${matches[0]}`;
+        if (completion === input) return false;
+        setInput(completion);
       } else if (matches.length > 1) {
         const output: TerminalLine[] = [
           ...terminalOutput,
@@ -249,7 +244,9 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
         ];
         addEntry(output, cmdHistory);
       }
+      return matches.length > 0;
     }
+    return false;
   };
 
   const handleHistory = (direction: 'up' | 'down') => {
@@ -272,8 +269,9 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
 
   const handleCommand = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Tab') {
-      event.preventDefault();
-      handleAutocomplete();
+      if (!event.shiftKey && input.trim() && !input.endsWith(' ') && handleAutocomplete()) {
+        event.preventDefault();
+      }
       return;
     }
 
@@ -493,9 +491,9 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
   };
 
   return (
-    <div className="border-t border-gray-300 dark:border-[#333] bg-gray-50 dark:bg-[#0a0a0a] flex flex-col shrink-0 min-w-0">
+    <div className="terminal-dock font-console flex flex-col shrink-0 min-w-0">
       <div
-        className="max-h-48 overflow-y-auto flex flex-col gap-1 text-sm md:text-base px-4 md:px-6 pt-4 pb-2 min-w-0"
+        className="max-h-[min(10rem,22dvh)] overflow-y-auto flex flex-col gap-1 text-sm px-4 pt-2 min-w-0 empty:hidden"
         ref={terminalScrollRef}
       >
         {terminalOutput.map((line, index) => (
@@ -503,7 +501,7 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
             key={`${line.type}-${index}`}
             className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${
               line.type === 'cmd'
-                ? 'text-gray-500 dark:text-gray-400'
+                ? 'text-gray-600 dark:text-gray-400'
                 : line.type === 'err'
                   ? 'text-red-600 dark:text-red-400'
                   : 'text-gray-700 dark:text-gray-300'
@@ -513,18 +511,18 @@ export default function TerminalPanel({ promptPath, route, postIndex }: Props) {
           </div>
         ))}
       </div>
-      <div className="px-4 md:px-6 pb-4 md:pb-6 flex items-center gap-2 text-lg min-w-0" data-terminal-row>
-        <span className="text-blue-600 dark:text-green-500 font-bold flex flex-1 min-w-0" data-terminal-prompt>
+      <div className="px-3 sm:px-4 py-3 flex items-center gap-2 text-sm sm:text-base min-w-0" data-terminal-row>
+        <span className="text-blue-700 dark:text-green-400 font-semibold flex min-w-0 max-w-[calc(100%-5rem)]" data-terminal-prompt>
           <span className="shrink-0">chlorinec@blog:</span>
           <span className="truncate min-w-0" title={promptPath}>{promptPath}</span>
           <span className="shrink-0">&nbsp;$</span>
         </span>
         <input
-          ref={inputRef}
-          id="terminal-input"
           name="terminalCommand"
+          placeholder={terminalOutput.length ? undefined : '输入 help 查看命令'}
+          disabled={!ready}
           type="text"
-          className="w-20 sm:w-32 md:w-48 shrink-0 bg-transparent outline-none text-gray-900 dark:text-white font-console min-w-0"
+          className="flex-1 basis-16 text-base bg-transparent outline-none text-gray-900 dark:text-white font-console min-w-0"
           autoComplete="off"
           spellCheck={false}
           aria-label="Terminal command input"

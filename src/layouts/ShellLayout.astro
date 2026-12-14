@@ -1,4 +1,5 @@
 ---
+import PhosphorField from '@/components/shell/PhosphorField.astro';
 import ContentFrame from '@/components/shell/ContentFrame.astro';
 import Sidebar from '@/components/shell/Sidebar.astro';
 import TerminalPanel from '@/components/shell/TerminalPanel.astro';
@@ -47,40 +48,84 @@ const postIndex = posts.map((post) => ({
 ---
 
 <Layout {title} {description} {article} {publishedTime} {updatedTime}>
-  <div class="min-h-screen bg-gray-100 dark:bg-[#050505] text-gray-900 dark:text-[#e5e5e5] font-console p-2 md:p-6 flex items-center justify-center relative overflow-hidden" data-terminal-shell>
-    <div class="scanlines" transition:name="scanlines"></div>
+  <div class="desktop h-dvh text-gray-900 dark:text-[#e5e5e5] font-console flex flex-col items-center overflow-hidden" data-terminal-shell>
+    <PhosphorField />
+    <a href="#content-scroll" class="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:text-blue-700 focus:p-3 focus:top-2">跳到正文</a>
 
-    <div class="w-full max-w-[90rem] h-[calc(100dvh-1rem)] md:h-[95vh] flex flex-col md:flex-row gap-2 md:gap-4 relative z-10 min-w-0">
-      <details class="md:hidden pixel-panel" data-mobile-navigation>
-        <summary class="cursor-pointer px-4 py-3 font-pixel text-xs text-blue-600 dark:text-green-400">MENU ~/</summary>
+    <div class:list={['workspace w-full flex flex-col min-w-0 relative', { reading: article, 'with-toc': Astro.slots.has('right-sidebar') }]}>
+      <details name="mobile-panels" class="md:hidden mobile-menu max-h-[min(65dvh,calc(100dvh-8rem))] overflow-y-auto shrink-0" data-mobile-navigation>
+        <summary class="sticky top-0 z-10 cursor-pointer px-4 py-2.5 text-sm">菜单 ~/ <span class="float-right font-bold">ChlorineC</span></summary>
         <Sidebar navActive={navActive} />
       </details>
-      <div transition:name="sidebar" class="crt-flicker hidden md:block">
+      <div transition:name="sidebar" class="hidden md:block min-h-0 overflow-y-auto rail-pane">
         <Sidebar navActive={navActive} />
       </div>
-      <div class="flex-1 min-w-0 pixel-panel flex flex-col overflow-hidden bg-white dark:bg-[#020202]">
-        <div transition:name="topbar" class="crt-flicker">
+      <div class="window flex-1 min-w-0 min-h-0 pixel-panel flex flex-col overflow-hidden">
+        <div transition:name="topbar" class="shrink-0">
           <TopBar headerPath={headerPath} />
         </div>
-        <div class="flex-1 min-w-0 flex flex-col overflow-hidden" transition:name="content">
+        <div class="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden" transition:name="content">
           <ContentFrame>
             <slot />
           </ContentFrame>
         </div>
-        <details class="md:hidden border-t border-gray-300 dark:border-[#333]" data-mobile-terminal>
-          <summary class="cursor-pointer px-4 py-2 font-pixel text-xs text-blue-600 dark:text-green-400">TERMINAL $</summary>
+        <details name="mobile-panels" class="md:hidden shrink-0 border-t border-gray-300 dark:border-[#333]" data-mobile-terminal>
+          <summary class="cursor-pointer px-4 py-2.5 text-sm text-blue-600 dark:text-green-400">终端 $</summary>
           <TerminalPanel promptPath={promptPathValue} route={route} postIndex={postIndex} />
         </details>
-        <div transition:name="terminal" class="crt-flicker hidden md:block">
+        <div transition:name="terminal" class="hidden md:block shrink-0">
           <TerminalPanel promptPath={promptPathValue} route={route} postIndex={postIndex} />
         </div>
       </div>
-      <div class="hidden xl:block w-64 shrink-0 crt-flicker" transition:name="right-sidebar">
-        <slot name="right-sidebar" />
-      </div>
+      {Astro.slots.has('right-sidebar') && (
+        <div class="toc-pane hidden xl:block min-h-0 overflow-hidden" transition:name="right-sidebar">
+          <slot name="right-sidebar" />
+        </div>
+      )}
     </div>
   </div>
 </Layout>
+
+<style>
+  .desktop {
+    position: relative;
+    isolation: isolate;
+    background: var(--desk);
+  }
+  .workspace { height: 100%; }
+  .mobile-menu > summary { background: var(--bar); color: var(--accent); border-bottom: 1px solid var(--frame); }
+  .rail-pane { align-self: start; max-height: 100%; }
+  @media (width < 48rem) {
+    .window { border: 0; }
+    .mobile-menu:not([open]) > summary { background: transparent; }
+  }
+  @media (min-width: 48rem) {
+    .desktop { padding: clamp(12px, 2.2vmin, 36px); }
+    .window, .rail-pane, .toc-pane {
+      border: 1px solid var(--frame);
+      box-shadow: 0 0 0 2px var(--bar), 0 0 0 3px var(--edge);
+      background: var(--paper);
+    }
+    .desktop::before, .desktop::after { content: ''; flex: 1; }
+    .desktop::after { flex-grow: 1.65; }
+    .workspace {
+      display: grid;
+      grid-template-columns: 12.5rem minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      height: auto;
+      max-height: 100%;
+      max-width: 88rem;
+      flex: none;
+      column-gap: 1rem;
+    }
+    .workspace.reading { height: 100%; max-width: 94rem; }
+    .workspace.reading:not(.with-toc) { max-width: 77rem; }
+  }
+  @media (min-width: 80rem) {
+    .workspace { grid-template-columns: 15rem minmax(0, 1fr); }
+    .workspace.with-toc { grid-template-columns: 15rem minmax(0, 1fr) 15rem; }
+  }
+</style>
 
 <script>
   const makeWideMermaidDiagramsReadable = () => {

@@ -9,7 +9,7 @@ const viewports = [
   {
     name: 'desktop',
     viewport: { width: 1440, height: 900 },
-    inputSelector: 'div.crt-flicker.hidden input[aria-label="Terminal command input"]',
+    inputSelector: 'div.hidden input[aria-label="Terminal command input"]',
     openMobileTerminal: false,
   },
   {

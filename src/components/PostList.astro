@@ -1,0 +1,112 @@
+---
+import LucideIcon from '@/components/icons/LucideIcon.astro';
+import { formatDate, getPostPath, type BlogMeta } from '@/data/blog';
+
+interface Props {
+  posts: BlogMeta[];
+  heading: string;
+  home?: boolean;
+}
+
+const { posts, heading, home = false } = Astro.props;
+const Heading = home ? 'h2' : 'h1';
+const directory = home ? 'posts' : decodeURIComponent(Astro.url.pathname).replace(/^\//, '').replace(/\/page\/\d+\/?$/, '').replace(/\/$/, '');
+---
+
+<section class="post-index">
+  <header class="flex flex-wrap items-center justify-between gap-x-3 mb-1">
+    <Heading class="command-line" aria-label={heading}>{home ? '$ ls -t ~/posts | head -5' : `$ ls -l ~/${directory}`}</Heading>
+    {posts.length > 0 && (
+      <label class="flex gap-2 items-center min-h-10 text-sm font-console text-gray-600 dark:text-gray-300 cursor-pointer">
+        <input type="checkbox" class="summary-switch" data-summary-switch />
+        显示摘要
+      </label>
+    )}
+  </header>
+  <div class="columns" aria-hidden="true">
+    <span>NAME</span><span class="category">CATEGORY</span><span>DATE</span>
+  </div>
+  <ul data-listing-table>
+    {posts.map(post => (
+      <li>
+        <a href={getPostPath(post)} data-listing-row>
+          <LucideIcon name="file-text" size={17} class="file-icon" />
+          <span class="font-console" data-listing-title>{post.title}</span>
+          <span class="category">{post.category}</span>
+          <time class="tabular-nums whitespace-nowrap"
+            datetime={formatDate(post.date)} data-listing-date>{formatDate(post.date)}</time>
+          <span class="text-[0.9375rem] leading-[1.5] text-gray-600 dark:text-gray-400"
+            data-listing-summary>{post.description}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  {posts.length === 0 && <p>暂无文章</p>}
+</section>
+
+<style>
+  .post-index { container-type: inline-size; }
+  .summary-switch {
+    appearance: none;
+    color: var(--accent);
+    font: 600 1rem/1 var(--font-console);
+    cursor: pointer;
+  }
+  .summary-switch::before { content: '[ ]'; white-space: pre; }
+  .summary-switch:checked::before { content: '[x]'; }
+  a, .columns {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.875rem;
+    align-items: baseline;
+  }
+  .columns {
+    display: none;
+    font: 500 0.8125rem/1.5 var(--font-console);
+    letter-spacing: 0.055em;
+    color: var(--muted);
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--frame);
+  }
+  [data-listing-title], [data-listing-summary] { grid-column: 1 / -1; }
+  a :global(.file-icon), [data-listing-summary] { display: none; }
+  .category, time { font: 0.875rem/1.5 var(--font-console); color: var(--muted); }
+  section:has(input:checked) [data-listing-title] { font-weight: 600; }
+  .columns .category { font: inherit; }
+  section:has(input:checked) [data-listing-summary] { display: block; }
+  @container (min-width: 26rem) {
+    .columns { display: grid; }
+    [data-listing-title] { grid-column: 1; }
+    .category { display: none; }
+    .columns, a { grid-template-columns: minmax(0, 1fr) 5.5rem; }
+    .columns > :last-child, time { justify-self: end; }
+  }
+  @container (min-width: 44rem) {
+    a, .columns { grid-template-columns: 1.125rem minmax(0, 1fr) 7.25rem 5.5rem; gap: 0.25rem 0.75rem; }
+    a :global(.file-icon) { display: block; align-self: start; margin-top: 0.25rem; color: var(--muted); }
+    [data-listing-title], .columns > :first-child { grid-column: 2; }
+    [data-listing-summary] { grid-column: 2 / -1; }
+    .category { display: block; }
+  }
+  @container (min-width: 52rem) {
+    a { padding-block: clamp(0.75rem, 1.25vh, 1.125rem); }
+    section:has(input:checked) a { padding-block: 0.5rem; }
+    [data-listing-title] { font-size: max(1em, 1.0625rem); }
+  }
+</style>
+
+<script>
+  const roomy = window.matchMedia('(min-width: 80rem) and (min-height: 68rem)');
+  const setSummaryDefault = () => {
+    const toggle = document.querySelector<HTMLInputElement>('[data-summary-switch]');
+    if (toggle && !toggle.dataset.manual) toggle.checked = roomy.matches;
+  };
+  document.addEventListener('change', event => {
+    if (event.target instanceof HTMLInputElement && event.target.matches('[data-summary-switch]')) {
+      event.target.dataset.manual = 'true';
+    }
+  });
+  roomy.addEventListener('change', setSummaryDefault);
+  document.addEventListener('astro:page-load', setSummaryDefault);
+  setSummaryDefault();
+</script>

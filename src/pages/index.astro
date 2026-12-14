@@ -1,9 +1,10 @@
 ---
 import ShellLayout from '@/layouts/ShellLayout.astro';
-import { formatDate, getLatestPost } from '@/data/blog';
+import { getAllPosts } from '@/data/blog';
 import SystemInfo from '@/components/react/SystemInfo';
+import PostList from '@/components/PostList.astro';
 
-const latestPost = await getLatestPost();
+const posts = (await getAllPosts()).slice(0, 5);
 const systemInfoFallback = [
   { label: 'OS', value: 'Unknown' },
   { label: 'Browser', value: 'Unknown' },
@@ -15,34 +16,15 @@ const systemInfoFallback = [
 ---
 
 <ShellLayout>
-	<div class="animate-in fade-in duration-300">
-		<p class="text-blue-600 dark:text-green-400 mb-4">$ ./welcome.sh</p>
-		<h1 class="text-4xl font-pixel text-gray-900 dark:text-white mb-4 text-glow-white">SYSTEM ONLINE</h1>
-		<p class="text-gray-600 dark:text-gray-300 mb-2">Welcome to my personal server.</p>
-		<p class="text-gray-500 dark:text-gray-400 mb-6">Type 'help' or click around to navigate.</p>
-
-		<div class="text-base max-w-2xl mb-8 p-4 border border-gray-300 dark:border-[#333] bg-gray-50 dark:bg-[#0a0a0a]">
-			<SystemInfo client:load fallback={systemInfoFallback} />
-		</div>
-
-		{latestPost && (
-			<>
-				<p class="text-yellow-600 dark:text-yellow-400 mb-4 font-pixel">LATEST_POST.md</p>
-				<a
-					class="block border border-gray-300 dark:border-[#333] bg-white dark:bg-[#111] p-4 cursor-pointer hover:border-blue-500 dark:hover:border-green-500 transition-colors group"
-					href={`/posts/${latestPost.id}`}
-				>
-					<h3 class="text-2xl font-pixel text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-green-400 mb-2">
-						{latestPost.title}
-					</h3>
-					<p class="text-gray-500 dark:text-gray-400 text-sm mb-2">
-						{formatDate(latestPost.date)} | {latestPost.category} | {latestPost.tags.join(', ')}
-					</p>
-					<p class="text-gray-600 dark:text-gray-300 line-clamp-2">
-						{latestPost.description}
-					</p>
-				</a>
-			</>
-		)}
-	</div>
+  <header class="font-console mb-6">
+    <p class="command-line">$ ./welcome.sh</p>
+    <h1 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight">SYSTEM ONLINE<span class="cursor-block" aria-hidden="true"></span></h1>
+    <p class="text-sm mt-1 text-gray-600 dark:text-gray-400">Welcome to my personal server.</p>
+  </header>
+  <PostList {posts} heading="最近文章" home />
+  <a href="/posts" class="inline-block font-console py-3 text-blue-700 dark:text-green-400 hover:underline">全部文章 →</a>
+  <details class="mt-3 font-console">
+    <summary class="cursor-pointer py-2 text-gray-600 dark:text-gray-400">$ neofetch</summary>
+    <SystemInfo client:load fallback={systemInfoFallback} />
+  </details>
 </ShellLayout>

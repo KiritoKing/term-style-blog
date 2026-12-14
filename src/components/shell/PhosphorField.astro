@@ -1,0 +1,89 @@
+<phosphor-field aria-hidden="true">
+  <div class="dots" hidden><i></i><i></i></div>
+  <div class="glow"></div>
+  <div class="echo"></div>
+</phosphor-field>
+
+<style>
+  phosphor-field {
+    --ink: #24569f;
+    --bloom: #315fa939;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    contain: strict;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 16% 78%, #315fa910, transparent 54%),
+      radial-gradient(ellipse at 51% 48%, #f6f6f1 13%, #e7e8e4 76%, #ced0cb);
+  }
+  :global(.dark) phosphor-field {
+    --ink: #73ffac;
+    --bloom: #3bff8040;
+    background:
+      radial-gradient(ellipse at 16% 78%, #3bff8012, transparent 54%),
+      radial-gradient(ellipse at 50% 50%, #102719 0%, #07160e 66%, #030905);
+  }
+  .dots, .dots i { position: absolute; inset: 0; }
+  .dots { opacity: 0; transition: opacity 720ms ease-out; }
+  [data-active] .dots { opacity: 1; transition-duration: 320ms; }
+  @starting-style {
+    [data-active] .dots { opacity: 0; }
+  }
+  /* Only the exposed edges need moving layers on a wide display. */
+  .dots i {
+    inset: -6% auto -6% -6%;
+    width: 33%;
+    mask-image: radial-gradient(circle at 3px 3px, black 1.25px, transparent 1.6px);
+    mask-size: 6px 6px;
+    background: radial-gradient(ellipse 70% 48% at 36% 60%, var(--ink), transparent);
+    opacity: .46;
+  }
+  .dots i + i {
+    left: auto;
+    right: -6%;
+    background: radial-gradient(ellipse 70% 50% at 64% 40%, var(--ink), transparent);
+    opacity: .42;
+  }
+  .glow, .echo {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    width: 460px;
+    height: 460px;
+    margin: -230px;
+    color: var(--ink);
+    background: radial-gradient(closest-side, var(--bloom), transparent);
+  }
+  .glow { transition: opacity 300ms; }
+  .echo {
+    width: 180px;
+    height: 180px;
+    margin: -90px;
+    border: 1px solid;
+    border-radius: 50%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dots i { animation: drift 5s ease-in-out infinite alternate; }
+    .dots i + i { animation-direction: alternate-reverse; animation-duration: 6s; }
+  }
+  @keyframes drift {
+    from { transform: translate3d(-6%, 14%, 0); }
+    to { transform: translate3d(5%, -24%, 0); }
+  }
+  @media (width < 48rem) {
+    phosphor-field {
+      height: 2.5rem;
+      mask-image: linear-gradient(to right, transparent 4.75rem, black 36%, black 62%, transparent calc(100% - 6rem));
+    }
+    .glow { width: 160px; height: 160px; margin: -80px; }
+    .dots i { inset: -48px auto -48px 23%; width: 36%; }
+    .dots i + i { left: auto; right: 23%; }
+  }
+  @media (forced-colors: active) { phosphor-field { display: none; } }
+</style>
+
+<script>
+  import '@/scripts/phosphor-field';
+</script>

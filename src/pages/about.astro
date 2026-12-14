@@ -1,40 +1,28 @@
 ---
+import AsciiSmile from '@/components/AsciiSmile.astro';
 import ShellLayout from '@/layouts/ShellLayout.astro';
 import { aboutData } from '@/data/about';
 ---
 
 <ShellLayout>
   <div class="animate-in fade-in duration-300">
-    <p class="text-blue-600 dark:text-green-400 mb-6">$ cat ~/about.txt</p>
-    <div class="flex flex-col lg:flex-row gap-8 items-start border border-gray-300 dark:border-[#333] bg-gray-50 dark:bg-[#0a0a0a] p-6 md:p-8">
-      <div class="bg-white dark:bg-[#111] p-4 border border-gray-200 dark:border-[#222] rounded shadow-inner">
-        <pre class="text-blue-600 dark:text-green-500 text-xs leading-none font-bold">
-{`
-      _.-'''''-._
-    .'  _     _  '.
-   /   (o)   (o)   \\
-  |                 |
-  |  \\           /  |
-   \\  '.       .'  /
-    '.  \`'---'\`  .'
-      '-._____.-'
-`}
-        </pre>
-      </div>
-      <div class="flex-1">
-        <h2 class="text-3xl font-pixel text-gray-900 dark:text-white mb-6 border-b border-gray-300 dark:border-[#333] pb-2">
+    <p class="command-line mb-6">$ cat ~/about.txt</p>
+    <div class="flex flex-col md:flex-row gap-6 lg:gap-10 items-start md:py-6">
+      <AsciiSmile />
+      <div class="flex-1 min-w-0">
+        <h1 class="text-3xl font-bold font-system-mono text-gray-900 dark:text-white mb-6 border-b border-gray-300 dark:border-[#333] pb-2">
           {aboutData.heading}
-        </h2>
+        </h1>
         {aboutData.paragraphs.map((paragraph) => (
-          <p class="text-xl text-gray-700 dark:text-gray-300 mb-4 leading-relaxed">
+          <p class="text-lg text-gray-700 dark:text-gray-300 mb-4 leading-relaxed">
             {paragraph}
           </p>
         ))}
         <div class="mt-8">
-          <h3 class="text-xl font-pixel text-blue-600 dark:text-green-400 mb-4">SKILLS</h3>
-          <div class="flex flex-wrap gap-2">
+          <h2 class="text-sm tracking-widest font-system-mono text-blue-600 dark:text-green-400 mb-4">SKILLS</h2>
+          <div class="flex flex-wrap gap-x-5 gap-y-1">
             {aboutData.skills.map((skill) => (
-              <span class="bg-white dark:bg-[#111] border border-gray-300 dark:border-[#333] px-3 py-1 text-gray-700 dark:text-gray-300 text-lg">
+              <span class="font-console text-base">
                 {skill}
               </span>
             ))}

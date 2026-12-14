@@ -1,0 +1,173 @@
+---
+const glyphs = [
+  "      _.-'''''-._",
+  "    .'  _     _  '.",
+  "   /   ",
+  "   ",
+  "   \\",
+  "  |                 |",
+  "  |  \\           /  |",
+  "   \\  '.       .'  /",
+  "    '.  `'---'`  .'",
+  "      '-._____.-'",
+];
+---
+
+<ascii-smile class="block shrink-0 max-w-full text-[var(--accent)]">
+  <button type="button" data-ascii-smile aria-label="戳一下 ASCII 笑脸" class="smile-button">
+    <span class="face" aria-hidden="true">
+      <span>{glyphs[0]}</span>
+      <span>{glyphs[1]}</span>
+      <span>{glyphs[2]}<span class="eye">(<span data-ascii-pupil>o</span>)</span>{glyphs[3]}<span class="eye">(<span data-ascii-pupil>o</span>)</span>{glyphs[4]}</span>
+      <span>{glyphs[5]}</span>
+      <span>{glyphs[6]}</span>
+      <span>{glyphs[7]}</span>
+      <span>{glyphs[8]}</span>
+      <span>{glyphs[9]}</span>
+    </span>
+  </button>
+  <p data-ascii-smile-status role="status" class="smile-status"></p>
+</ascii-smile>
+
+<style>
+  .smile-button {
+    display: block;
+    max-inline-size: 100%;
+    padding: 0.55rem 0.4rem;
+    cursor: pointer;
+  }
+
+  .smile-button:focus-visible {
+    outline: 1px dashed currentColor;
+    outline-offset: 2px;
+  }
+
+  .face {
+    display: block;
+    font: 700 clamp(0.8125rem, 1.25vw, 1rem)/1.05 var(--font-system-mono);
+    text-align: left;
+  }
+
+  .face > span {
+    display: block;
+    white-space: pre;
+  }
+
+  .eye,
+  [data-ascii-pupil] {
+    display: inline-block;
+  }
+
+  .smile-status {
+    min-block-size: 1.25em;
+    font: 500 0.8125rem/1.25 var(--font-system-mono);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .eye {
+      animation: blink 6.4s 2.4s infinite;
+    }
+
+    [data-ascii-pupil] {
+      transform: translate(var(--smile-look-x, 0px), var(--smile-look-y, 0px));
+      transition: transform 110ms ease-out;
+    }
+
+    .smile-button[data-echo] .eye {
+      animation: double-take 540ms, blink 6.4s 3s infinite;
+    }
+
+    .smile-button:active .eye {
+      scale: 1 0.25;
+    }
+  }
+
+  @keyframes blink {
+    0%, 3.5%, 100% { scale: 1; }
+    1.6%, 2% { scale: 1 0.16; }
+  }
+
+  @keyframes double-take {
+    0%, 40%, 60%, 100% { scale: 1; }
+    20%, 80% { scale: 1 0.1; }
+  }
+</style>
+
+<script>
+  const reactions = ['嗒。', '你在看我？', '这次轮到我眨眼。', '……我刚才眨了吗？'];
+
+  class AsciiSmile extends HTMLElement {
+    #listeners?: AbortController;
+    #frame = 0;
+
+    connectedCallback() {
+      const smile = this.querySelector<HTMLButtonElement>('[data-ascii-smile]');
+      const status = this.querySelector('[data-ascii-smile-status]');
+      if (!smile || !status) return;
+
+      this.#listeners = new AbortController();
+      const { signal } = this.#listeners;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let activations = 0;
+      // The face notices the light switch only after someone wakes it up.
+      const theme = new MutationObserver(() => {
+        if (activations < 3) return;
+        const dark = document.documentElement.classList.contains('dark');
+        status.textContent = dark ? '关灯也看得见你。' : '嘘，装作没看见我。';
+        for (const pupil of smile.querySelectorAll('[data-ascii-pupil]')) {
+          pupil.textContent = dark ? 'O' : '-';
+        }
+      });
+      theme.observe(document.documentElement, { attributeFilter: ['class'] });
+      signal.addEventListener('abort', () => theme.disconnect(), { once: true });
+
+      const resetGaze = () => {
+        cancelAnimationFrame(this.#frame);
+        this.#frame = 0;
+        smile.style.removeProperty('--smile-look-x');
+        smile.style.removeProperty('--smile-look-y');
+      };
+
+      smile.addEventListener('click', () => {
+        activations = activations % reactions.length + 1;
+        smile.toggleAttribute('data-echo', activations === 3);
+        for (const pupil of smile.querySelectorAll('[data-ascii-pupil]')) {
+          pupil.textContent = activations === 2 ? 'O' : 'o';
+        }
+        const reaction = reactions[activations - 1];
+        if (status.textContent !== reaction) status.textContent = reaction;
+        if (activations === 3) {
+          smile.dispatchEvent(new CustomEvent('terminal:echo', { bubbles: true }));
+        }
+      }, { signal });
+
+      window.addEventListener('pointermove', (event) => {
+        if (event.pointerType === 'touch' || reducedMotion.matches || this.#frame) return;
+        this.#frame = requestAnimationFrame(() => {
+          this.#frame = 0;
+          const { x, y, width, height } = smile.getBoundingClientRect();
+          const offsetX = event.clientX - x - width / 2;
+          const offsetY = event.clientY - y - height * 0.3;
+          const scale = 2 / Math.max(36, Math.hypot(offsetX, offsetY));
+          smile.style.setProperty('--smile-look-x', (offsetX * scale).toFixed(2) + 'px');
+          smile.style.setProperty('--smile-look-y', (offsetY * scale).toFixed(2) + 'px');
+        });
+      }, { signal, passive: true });
+
+      window.addEventListener('pointerout', (event) => {
+        if (event.relatedTarget === null) resetGaze();
+      }, { signal });
+      window.addEventListener('blur', resetGaze, { signal });
+      reducedMotion.addEventListener('change', resetGaze, { signal });
+    }
+
+    disconnectedCallback() {
+      this.#listeners?.abort();
+      cancelAnimationFrame(this.#frame);
+      this.#frame = 0;
+    }
+  }
+
+  if (!customElements.get('ascii-smile')) customElements.define('ascii-smile', AsciiSmile);
+</script>

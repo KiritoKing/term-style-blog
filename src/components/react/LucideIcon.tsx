@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Accessibility,
   ChevronRight,
   Command,
   FileText,
@@ -19,7 +18,6 @@ import {
 import type { LucideIconName } from '@/components/icons/lucide';
 
 const iconMap: Record<LucideIconName, LucideIcon> = {
-  accessibility: Accessibility,
   command: Command,
   moon: Moon,
   sun: Sun,

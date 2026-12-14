@@ -1,5 +1,4 @@
 export const lucideIconNames = [
-  'accessibility',
   'command',
   'moon',
   'sun',

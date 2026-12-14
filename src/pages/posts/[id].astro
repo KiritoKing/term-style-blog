@@ -29,7 +29,6 @@ const { Content, headings } = await render(post);
 const postMeta = normalizeBlogPost(post);
 const allPosts = await getAllPosts();
 const { previous, next } = getAdjacentPosts(allPosts, postMeta.slug ?? postMeta.id);
-const postPath = getPostPathSegment(postMeta);
 const hasToc = headings.length > 0;
 const minDepth = hasToc ? Math.min(...headings.map((heading) => heading.depth)) : 0;
 const tocItems = headings.map((heading) => ({
@@ -54,46 +53,30 @@ const giscusConfig = {
   publishedTime={postMeta.date.toISOString()}
   updatedTime={postMeta.updatedAt}
 >
-  <div class="animate-in fade-in duration-300 min-w-0">
-    <p class="text-blue-600 dark:text-green-400 mb-4 md:mb-6 break-all">
-      $ cat ~/posts/{postPath}.md
-    </p>
-    <article
-      class="article-shell border border-gray-300 dark:border-[#333] bg-gray-50 dark:bg-[#0a0a0a] p-4 sm:p-6 md:p-8 text-gray-700 dark:text-gray-300 relative min-w-0"
-      data-pagefind-body
-    >
-      <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500/50 dark:from-green-500/50 to-transparent"></div>
-      <h1
-        class="text-2xl sm:text-3xl md:text-5xl font-pixel text-gray-900 dark:text-white mb-4 text-glow-white break-words"
-        data-pagefind-meta="title"
-      >
-        {postMeta.title}
-      </h1>
-      <p class="text-base md:text-lg text-gray-600 dark:text-gray-400 mb-5 leading-relaxed">
-        {postMeta.description}
-      </p>
-      <div class="flex flex-wrap gap-2 md:gap-4 text-sm text-gray-500 mb-8 border-b border-gray-300 dark:border-[#333] pb-4">
-        <time datetime={postMeta.date.toISOString()} class="article-meta-chip">
-          DATE: {formatDate(postMeta.date)}
-        </time>
-        <a href={`/categories/${postMeta.category.toLowerCase()}`} class="article-meta-chip">
-          CATEGORY: {postMeta.category}
-        </a>
-        <span class="article-meta-chip flex flex-wrap gap-1">
-          TAGS:
-          {postMeta.tags.map((tag, index) => (
-            <span>
-              <a href={`/tags/${tag.toLowerCase()}`}>{tag}</a>{index < postMeta.tags.length - 1 ? ', ' : ''}
-            </span>
+  <div class="mx-auto max-w-[48rem] min-w-0">
+    <div class="flex items-baseline gap-4 mb-4 font-console">
+      <p class="command-line hidden sm:block min-w-0 truncate" title={`$ cat ${id}.md`}>$ cat {id}.md</p>
+      <a href="/posts" class="sm:ml-auto shrink-0 text-sm text-blue-700 dark:text-green-400 hover:underline">← 全部文章</a>
+    </div>
+    <article class="article-shell min-w-0" data-pagefind-body>
+      <header class="mb-5 pb-4 border-b border-gray-200 dark:border-gray-800">
+        <h1 class="text-[clamp(1.5rem,3vw,2.125rem)] leading-snug text-balance font-bold text-gray-950 dark:text-white mb-3"
+          data-pagefind-meta="title">{postMeta.title}</h1>
+        <p class="leading-relaxed text-gray-700 dark:text-gray-300 mb-3">{postMeta.description}</p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 font-console text-sm text-gray-600 dark:text-gray-400" data-pagefind-ignore>
+          <time datetime={postMeta.date.toISOString()}>{formatDate(postMeta.date)}</time>
+          <a href={`/categories/${postMeta.category.toLowerCase()}`} class="hover:underline text-blue-700 dark:text-green-400">{postMeta.category}</a>
+          {postMeta.tags.map(tag => (
+            <a href={`/tags/${tag.toLowerCase()}`} class="hover:underline">#{tag}</a>
           ))}
-        </span>
-      </div>
+        </div>
+      </header>
 
       {hasToc && (
-        <details class="xl:hidden mb-8 pixel-panel p-4 font-console bg-white dark:bg-[#111]" data-toc>
-          <summary class="font-pixel text-xs cursor-pointer text-blue-600 dark:text-green-400">TABLE OF CONTENTS</summary>
-          <nav class="mt-3">
-            <ul class="flex flex-col gap-2 text-base">
+        <details class="xl:hidden mb-5 pixel-panel px-3 py-2 font-console" data-toc data-pagefind-ignore>
+          <summary class="text-sm cursor-pointer text-blue-600 dark:text-green-400">文章目录</summary>
+          <nav aria-label="文章目录" class="mt-2">
+            <ul class="flex flex-col gap-2 text-[0.9375rem]">
               {tocItems.map((heading) => (
                 <li style={`padding-left: ${heading.level * 12}px`}>
                   <a href={`#${heading.slug}`}>{heading.text}</a>
@@ -108,7 +91,7 @@ const giscusConfig = {
         <Content />
       </div>
 
-      <footer class="mt-10 border-t border-gray-300 dark:border-[#333] pt-5 text-sm text-gray-500">
+      <footer data-pagefind-ignore class="mt-10 border-t border-gray-300 dark:border-[#333] pt-5 text-sm text-gray-600 dark:text-gray-400">
         <p>
           © {site.author} · <a href={site.license.url} rel="license">{site.license.name}</a>
         </p>
@@ -122,8 +105,8 @@ const giscusConfig = {
       {next && <a class="post-nav-link sm:text-right" href={getPostPath(next)}>{next.title} →</a>}
     </nav>
 
-    <section class="mt-8 pixel-panel p-4 md:p-8 text-gray-700 dark:text-gray-300" data-pagefind-ignore>
-      <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-4">
+    <section class="mt-8 pixel-panel p-2 md:p-4 text-gray-700 dark:text-gray-300" data-pagefind-ignore>
+      <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mb-4">
         <span class="font-pixel text-xs">COMMENTS</span>
         <span class="text-blue-600 dark:text-green-400"># giscus</span>
       </div>
@@ -147,7 +130,7 @@ const giscusConfig = {
     </section>
 
     <a href="/posts" class="post-nav-link mt-6 w-fit">
-      <LucideIcon name="chevron-right" size={18} /> cd ../
+      <LucideIcon name="chevron-right" size={18} /> 返回文章列表
     </a>
   </div>
 
@@ -156,14 +139,14 @@ const giscusConfig = {
   {hasToc && (
     <aside
       slot="right-sidebar"
-      class="h-full pixel-panel p-4 font-console text-gray-700 dark:text-gray-300 bg-white dark:bg-[#020202] overflow-y-auto custom-scrollbar"
+      class="h-full [overflow-wrap:anywhere] pixel-panel p-5 font-console text-gray-700 dark:text-gray-300 bg-white dark:bg-[#020202] overflow-y-auto custom-scrollbar"
       data-toc
     >
-      <h2 class="font-pixel text-xs text-gray-500 dark:text-gray-400 mb-3 border-b border-gray-200 dark:border-[#222] pb-2">
-        TABLE OF CONTENTS
+      <h2 class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-3 border-b border-gray-200 dark:border-[#222] pb-2">
+        文章目录
       </h2>
-      <nav>
-        <ul class="flex flex-col gap-2 text-base">
+      <nav aria-label="文章目录">
+        <ul class="flex flex-col gap-2 text-[0.9375rem]">
           {tocItems.map((heading) => (
             <li style={`padding-left: ${heading.level * 12}px`}>
               <a href={`#${heading.slug}`} class="block py-0.5 hover:text-blue-600 dark:hover:text-green-400">

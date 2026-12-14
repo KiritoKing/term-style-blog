@@ -2,129 +2,76 @@
 import LucideIcon from '@/components/icons/LucideIcon.astro';
 import { networkLinks } from '@/data/network';
 
-interface Props {
-  navActive: string;
-}
-
+interface Props { navActive: string }
 const { navActive } = Astro.props;
+const navigation = [
+  ['home', 'terminal'], ['posts', 'folder'], ['categories', 'layers'],
+  ['tags', 'tag'], ['archive', 'file-text'], ['about', 'user'],
+] as const;
 ---
 
-<div class="w-full md:w-64 flex flex-col gap-4 shrink-0">
-  <div class="pixel-panel p-4 flex flex-col items-center text-center">
-    <pre class="text-[10px] leading-none mb-4 text-blue-600 dark:text-green-500 font-bold">
-{`
- _____ 
-/     \\
+<div class="rail">
+  <a class="identity hidden md:flex flex-col items-center" href="/">
+    <pre aria-hidden="true">{`  _____
+ /     \\
 | () () |
-\\  ^  / 
- |||||  
- |||||  
-`}
-    </pre>
-    <h1 class="font-pixel text-xl text-gray-900 dark:text-white mb-1 text-glow-white">ChlorineC</h1>
-    <p class="text-sm text-blue-600 dark:text-green-600 mb-4">Coding With Passion</p>
-
-    <div class="w-full h-px bg-gray-300 dark:bg-[#333] my-2"></div>
-
-    <div class="flex flex-col w-full text-left gap-1 mt-2">
-      <a
-        href="/"
-        class={`pixel-btn px-3 py-2 flex items-center gap-3 text-base ${
-          navActive === 'home'
-            ? 'bg-blue-100 dark:bg-green-900/40 text-blue-600 dark:text-green-400 border-l-2 border-blue-500 dark:border-green-500'
-            : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-        }`}
-      >
-        <LucideIcon name="terminal" size={18} /> ~/home
+ \\  ^  /
+  |||||
+  |||||`}</pre>
+    <span class="text-xl font-semibold">ChlorineC</span>
+    <span class="text-sm">Coding With Passion</span>
+  </a>
+  <nav aria-label="主导航" class="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] md:grid-cols-1">
+    {navigation.map(([name, icon]) => (
+      <a href={name === 'home' ? '/' : '/' + name} aria-current={navActive === name ? 'page' : undefined}
+        class="flex items-center gap-3 px-2 xl:px-3">
+        <LucideIcon name={icon} size={16} /> ~/{name}
       </a>
-      <a
-        href="/posts"
-        class={`pixel-btn px-3 py-2 flex items-center gap-3 text-base ${
-          navActive === 'posts'
-            ? 'bg-blue-100 dark:bg-green-900/40 text-blue-600 dark:text-green-400 border-l-2 border-blue-500 dark:border-green-500'
-            : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-        }`}
-      >
-        <LucideIcon name="folder" size={18} /> ~/posts
-      </a>
-      <a
-        href="/categories"
-        class={`pixel-btn px-3 py-2 flex items-center gap-3 text-base ${
-          navActive === 'categories'
-            ? 'bg-blue-100 dark:bg-green-900/40 text-blue-600 dark:text-green-400 border-l-2 border-blue-500 dark:border-green-500'
-            : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-        }`}
-      >
-        <LucideIcon name="layers" size={18} /> ~/categories
-      </a>
-      <a
-        href="/tags"
-        class={`pixel-btn px-3 py-2 flex items-center gap-3 text-base ${
-          navActive === 'tags'
-            ? 'bg-blue-100 dark:bg-green-900/40 text-blue-600 dark:text-green-400 border-l-2 border-blue-500 dark:border-green-500'
-            : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-        }`}
-      >
-        <LucideIcon name="tag" size={18} /> ~/tags
-      </a>
-      <a
-        href="/about"
-        class={`pixel-btn px-3 py-2 flex items-center gap-3 text-base ${
-          navActive === 'about'
-            ? 'bg-blue-100 dark:bg-green-900/40 text-blue-600 dark:text-green-400 border-l-2 border-blue-500 dark:border-green-500'
-            : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-        }`}
-      >
-        <LucideIcon name="user" size={18} /> ~/about
-      </a>
-      <a
-        href="/archive"
-        class={`pixel-btn px-3 py-2 flex items-center gap-3 text-base ${
-          navActive === 'archive'
-            ? 'bg-blue-100 dark:bg-green-900/40 text-blue-600 dark:text-green-400 border-l-2 border-blue-500 dark:border-green-500'
-            : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-        }`}
-      >
-        <LucideIcon name="file-text" size={18} /> ~/archive
-      </a>
-    </div>
+    ))}
+  </nav>
+  <div class="rail-search flex items-center gap-2">
+    <label class="flex items-center gap-2 w-full">
+      <span class="shrink-0">$ grep</span>
+      <input data-sidebar-grep-input type="text" class="flex-1 min-w-0 bg-transparent"
+        placeholder="搜索文章" autocomplete="off" spellcheck="false" aria-label="Grep search input" />
+    </label>
   </div>
-
   {networkLinks.length > 0 && (
-    <div class="pixel-panel p-4 flex flex-col gap-3">
-      <h2 class="font-pixel text-sm text-gray-500 mb-1">NETWORK</h2>
-      {networkLinks.map((link) => (
-        <a
-          href={link.href}
-          class="text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-green-400 flex items-center gap-3 text-base transition-colors"
-        >
-          <LucideIcon name={link.icon} size={18} /> {link.label}
+    <div class="network">
+      <h2>NETWORK</h2>
+      {networkLinks.map(link => (
+        <a href={link.href} class="flex items-center gap-2 break-all">
+          <LucideIcon name={link.icon} size={16} class="shrink-0" /> {link.label}
         </a>
       ))}
     </div>
   )}
-
-  <div class="pixel-panel p-4 flex flex-col gap-3">
-    <h2 class="font-pixel text-sm text-gray-500 mb-1">SEARCH</h2>
-    <div class="flex items-center gap-2 border border-gray-300 dark:border-[#333] bg-white dark:bg-[#111] px-3 py-2">
-      <span class="text-blue-600 dark:text-green-500 font-bold shrink-0">$ grep</span>
-      <input
-        data-sidebar-grep-input
-        type="text"
-        class="flex-1 bg-transparent outline-none text-gray-900 dark:text-white font-console min-w-0 text-base"
-        placeholder="hello"
-        autocomplete="off"
-        spellcheck="false"
-        aria-label="Grep search input"
-      />
-    </div>
-  </div>
-
-  <div class="mt-auto text-xs text-gray-500 dark:text-gray-600 text-center font-pixel">
-    SYS.VER 1.0.4
-    <br />© 2026
-  </div>
 </div>
+
+<style>
+  .rail { font-size: 0.9375rem; background: var(--paper); }
+  .identity { padding: 1.25rem 0 1rem; gap: 0.125rem; }
+  .identity pre {
+    color: var(--accent);
+    font: 600 12px/1 var(--font-system-mono);
+    margin-bottom: 0.75rem;
+  }
+  .identity span:last-child { color: var(--accent); }
+  nav, .rail-search, .network { padding: 0.75rem; border-top: 1px solid var(--frame); }
+  nav a { min-height: 2.625rem; color: var(--muted); }
+  nav a:hover { background: var(--tint); color: var(--accent); }
+  nav [aria-current] { background: var(--accent); color: var(--inverse); }
+  nav [aria-current]:hover { box-shadow: inset 3px 0 currentColor; }
+  .rail-search label { padding: 0.5rem; border: 1px solid var(--edge); }
+  .rail-search span { color: var(--accent); font-weight: 600; }
+  .rail-search label:focus-within { outline: 2px solid var(--accent); }
+  .rail-search input:focus-visible { outline: none; }
+  input::placeholder, .network h2 { color: var(--muted); }
+  .network { font-size: 0.875rem; }
+  .network h2 { font-size: 0.75rem; letter-spacing: 0.08em; margin-bottom: 0.45rem; }
+  .network a:hover { color: var(--accent); text-decoration: underline; }
+  @media (width < 48rem) { input { font-size: 1rem; } }
+</style>
 
 <script is:inline>
   (() => {

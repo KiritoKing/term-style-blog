@@ -7,11 +7,11 @@
 ## Requirements
 
 ### Requirement: 终端必须提供命令输入与输出区
-系统 MUST 在页面底部渲染终端输出区与输入框，并展示提示符 `guest@server:{promptPath} $`。
+系统 MUST 在页面底部渲染终端输出区与输入框，并展示提示符 `chlorinec@blog:{promptPath} $`。
 
 #### Scenario: 终端基础显示
 - **WHEN** 页面加载完成
-- **THEN** 终端输出区必须显示至少一条提示信息
+- **THEN** 无历史输出时在输入框中提示 help 命令，页面不得自动将焦点移入终端
 - **THEN** 输入框必须可聚焦并接受键盘输入
 
 ### Requirement: 终端必须支持命令历史回溯
@@ -28,7 +28,11 @@
 - **THEN** 输入框必须恢复为空
 
 ### Requirement: 终端必须支持命令自动补全
-系统 MUST 在用户按下 Tab 时根据当前输入执行命令补全或输出候选。
+系统 MUST 在当前输入可以补全时响应 Tab，执行补全或输出候选。
+
+#### Scenario: 键盘离开终端
+- **WHEN** 用户按下 Shift+Tab，或在空输入框内按下 Tab
+- **THEN** 焦点沿正常顺序离开输入框
 
 #### Scenario: 唯一命令补全
 - **WHEN** 用户输入 `he` 并按下 Tab

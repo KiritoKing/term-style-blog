@@ -350,14 +350,14 @@ export default function SystemInfo({ fallback }: Props) {
   }, []);
 
   return (
-    <div className="flex flex-col md:flex-row gap-6">
+    <div className="flex flex-wrap gap-4">
       <pre className="text-[10px] leading-none text-blue-600 dark:text-green-500 font-bold shrink-0">
         {logo}
       </pre>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-base flex-1">
+      <div className="grid gap-2 text-sm grow basis-64 min-w-0">
         {items.map((item) => (
           <div className="flex" key={item.label}>
-            <span className="text-gray-500 w-24">{item.label}:</span>
+            <span className="text-gray-600 dark:text-gray-400 w-24 shrink-0">{item.label}:</span>
             <span className="text-blue-600 dark:text-green-300">{item.value}</span>
           </div>
         ))}

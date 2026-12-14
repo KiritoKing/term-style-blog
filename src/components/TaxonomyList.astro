@@ -1,0 +1,35 @@
+---
+import LucideIcon from '@/components/icons/LucideIcon.astro';
+import { filterPostsByCategory, filterPostsByTag, type BlogMeta } from '@/data/blog';
+
+interface Props {
+  kind: 'categories' | 'tags';
+  names: string[];
+  posts: BlogMeta[];
+}
+
+const { kind, names, posts } = Astro.props;
+const isCategory = kind === 'categories';
+const filter = isCategory ? filterPostsByCategory : filterPostsByTag;
+const entries = names.map(name => ({ name, matches: filter(posts, name) }));
+---
+
+<h1 class="command-line mb-4" aria-label={isCategory ? '分类' : '标签'}>$ ls ~/{kind}/</h1>
+<ul class:list={["taxonomy grid gap-x-8", !isCategory && "grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]"]} data-listing-table>
+  {entries.map(({ name, matches }) => (
+    <li>
+      <a href={`/${kind}/${name}`} class="flex items-center gap-3" data-listing-row>
+        <LucideIcon name={isCategory ? 'folder' : 'tag'} size={17} class="shrink-0 text-blue-700 dark:text-green-400" />
+        <span class="flex-1 min-w-0">
+          <span class="block font-console" data-listing-title>{name}</span>
+          {isCategory && matches[0] && (
+            <span class="block mt-1 text-sm text-gray-600 dark:text-gray-400">最新 · {matches[0].title}</span>
+          )}
+        </span>
+        <span class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap tabular-nums" data-listing-count>
+          {matches.length} 篇
+        </span>
+      </a>
+    </li>
+  ))}
+</ul>

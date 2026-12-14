@@ -1,22 +1,33 @@
 ---
 import ShellLayout from '@/layouts/ShellLayout.astro';
+import { getAllPosts, getTagsFromPosts } from '@/data/blog';
+
+const recentTags = getTagsFromPosts(await getAllPosts()).slice(0, 8);
 ---
 
-<ShellLayout route="search">
+<ShellLayout route="search" title="搜索">
 	<div class="animate-in fade-in duration-300 grep-search">
-		<div class="grep-command" id="grep-command">$ grep -n "&lt;query&gt;" ~/posts/*.md</div>
-		<div class="grep-results" id="grep-results"></div>
+		<form role="search" action="/search" class="grep-command flex items-center gap-3 px-3 py-1">
+			<h1 class="shrink-0" aria-label="搜索文章"><label for="query">$ grep</label></h1>
+			<input id="query" type="search" name="q" placeholder="输入关键词" aria-label="搜索文章"
+				class="min-w-0 flex-1 bg-transparent px-1 py-2 text-base text-gray-900 dark:text-white" />
+			<button class="cursor-pointer text-base py-2 px-1 hover:underline">搜索</button>
+		</form>
+		<div class="grep-results" id="grep-results" aria-live="polite"></div>
+		{recentTags.length > 0 && (
+			<section data-search-tags hidden class="mt-3 font-console">
+				<h2 class="command-line" aria-label="最近文章的标签">$ ls ~/tags/</h2>
+				<ul class="flex flex-wrap gap-x-6 mt-2">
+					{recentTags.map(tag => (
+						<li><a class="inline-block py-2 hover:underline" href={`/tags/${tag}`}>#{tag}</a></li>
+					))}
+				</ul>
+			</section>
+		)}
 	</div>
-  <script is:inline type="module">
+  <script is:inline data-astro-rerun>
+    (() => {
 		const resultsEl = document.querySelector('#grep-results');
-		const commandEl = document.querySelector('#grep-command');
-
-		const setCommand = (query) => {
-			if (!commandEl) return;
-			const label = query ? `$ grep -n "${query}" ~/posts/*.md` : '$ grep -n "<query>" ~/posts/*.md';
-			commandEl.textContent = label;
-		};
-
 		const renderMessage = (message) => {
 			if (!resultsEl) return;
 			resultsEl.innerHTML = '';
@@ -41,39 +52,26 @@ import ShellLayout from '@/layouts/ShellLayout.astro';
 			parsed.body.childNodes.forEach((node) => append(node, target));
 		};
 
-		const normalizePath = (url) => {
-			try {
-				const pathname = new URL(url, window.location.origin).pathname;
-				if (pathname.startsWith('/posts/')) {
-					const slug = pathname.replace('/posts/', '').replace(/\/$/, '');
-					return `posts/${slug}.md`;
-				}
-				return pathname.replace(/^\//, '');
-			} catch {
-				return url;
-			}
-		};
-
 		const renderResults = (items, query) => {
 			if (!resultsEl) return;
 			resultsEl.innerHTML = '';
 			if (items.length === 0) {
-				renderMessage(`grep: no matches found for "${query}"`);
+				renderMessage(`没有找到与“${query}”相关的文章，请换个关键词。`);
 				return;
 			}
 
 			items.forEach((item) => {
-				const url = item?.meta?.url || item?.url || '';
+				const path = new URL(item.url, window.location.origin).pathname.replace(/\/$/, '');
 				const title = item?.meta?.title || '';
 				const excerpt = item?.excerpt || '';
 
 				const card = document.createElement('a');
 				card.className = 'grep-card';
-				card.href = url || '#';
+				card.href = path;
 
 				const pathEl = document.createElement('div');
 				pathEl.className = 'grep-card-path';
-				pathEl.textContent = normalizePath(url);
+				pathEl.textContent = decodeURI(path);
 
 				const titleEl = document.createElement('div');
 				titleEl.className = 'grep-card-title';
@@ -83,30 +81,32 @@ import ShellLayout from '@/layouts/ShellLayout.astro';
 				excerptEl.className = 'grep-card-excerpt grep-excerpt';
 				renderExcerpt(excerptEl, excerpt);
 
-				card.append(pathEl, titleEl, excerptEl);
+				card.append(titleEl, excerptEl, pathEl);
 				resultsEl.appendChild(card);
 			});
 		};
 
 		const runSearch = async () => {
 			const query = new URLSearchParams(window.location.search).get('q')?.trim() ?? '';
-			setCommand(query);
+			document.querySelector('#query').value = query;
+			const tagList = document.querySelector('[data-search-tags]');
+			if (tagList) tagList.hidden = Boolean(query);
 			if (!query) {
-				renderMessage('usage: grep <query>');
+				renderMessage('请输入关键词搜索文章。');
 				return;
 			}
-			renderMessage(`grep: searching for "${query}"...`);
+			renderMessage(`正在搜索“${query}”…`);
 
 			let pagefind;
 			try {
 				pagefind = await import('/pagefind/pagefind.js');
 			} catch {
-				renderMessage('search index not found, run pagefind after build');
+				renderMessage('搜索索引暂不可用，请稍后重试。');
 				return;
 			}
 
 			if (!pagefind?.search) {
-				renderMessage('search index not found, run pagefind after build');
+				renderMessage('搜索索引暂不可用，请稍后重试。');
 				return;
 			}
 
@@ -115,6 +115,7 @@ import ShellLayout from '@/layouts/ShellLayout.astro';
 			renderResults(data, query);
 		};
 
-		runSearch();
+		runSearch().catch(() => renderMessage('搜索失败，请重试。'));
+    })();
 	</script>
 </ShellLayout>

@@ -40,9 +40,11 @@ test('lightbox keyboard, inert background and all close paths restore focus repe
     await expect(close).toBeFocused();
     await page.keyboard.press('Tab');
     expect(await dialog(page).evaluate((element) => element.contains(document.activeElement))).toBe(true);
-    const focused = await page.evaluate(() => document.activeElement?.outerHTML);
+    // Panzoom updates inline styles asynchronously. Compare the focused node itself.
+    const focused = await page.evaluateHandle(() => document.activeElement);
     await page.locator('article h1').evaluate((heading: HTMLElement) => { heading.tabIndex = 0; heading.focus(); });
-    expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(focused);
+    expect(await focused.evaluate(element => element === document.activeElement)).toBe(true);
+    await focused.dispose();
     if (key === 'Space') await close.click();
     else await page.keyboard.press('Escape');
     await expect(dialog(page)).not.toBeVisible();

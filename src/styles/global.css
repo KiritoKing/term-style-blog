@@ -237,6 +237,11 @@
   .giscus-terminal .giscus {
     min-height: 120px;
   }
+
+  /* Size the iframe immediately, before Giscus loads its external stylesheet. */
+  .giscus-terminal .giscus-frame {
+    width: 100%;
+  }
 }
 
 /* Lock the actual shell scrollers as well as the document while modal. */

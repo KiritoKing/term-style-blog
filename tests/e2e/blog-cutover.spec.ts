@@ -60,3 +60,23 @@ test('article has no page-level horizontal overflow at mobile width', async ({ p
   expect(overflow).toBeLessThanOrEqual(1);
   await expect(page.locator('article[data-pagefind-body]')).toBeVisible();
 });
+
+test('giscus fits the reading pane before its external stylesheet loads', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.route('https://giscus.app/client.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    body: `
+      const frame = document.createElement('iframe');
+      frame.className = 'giscus-frame giscus-frame--loading';
+      document.currentScript.parentElement.replaceChildren(frame);
+    `,
+  }));
+  await page.goto(`/posts/${postSlug}`);
+  const frame = page.locator('.giscus-terminal iframe.giscus-frame');
+  await expect(frame).toBeVisible();
+  const pane = page.locator('#content-scroll');
+  expect(await pane.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await frame.evaluate(el => el.clientWidth)).toBeGreaterThan(0);
+  expect(await frame.evaluate(el => el.getBoundingClientRect().width - el.parentElement!.clientWidth)).toBe(0);
+});
